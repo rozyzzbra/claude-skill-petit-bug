@@ -188,13 +188,18 @@ def fichiers(chemin):
                 yield os.path.join(d, n)
 
 
-def afficher(chemin, lignes, f, maxi):
+def afficher(chemin, lignes, f, maxi, cible=None):
     nom, a, b = f
     # Reprend les annotations et commentaires colles au-dessus.
     haut = a
     while haut > 1 and a - haut < 15 and re.match(r'\s*(@|//|/\*|\*|#|--)', lignes[haut - 2]):
         haut -= 1
     print('== %s:%d-%d  %s (%d lignes)' % (chemin.replace(os.sep, '/'), a, b, nom, b - a + 1))
+    if cible and cible > haut + maxi - 1:
+        # Fonction trop longue : garder la signature, puis centrer sur la ligne demandee.
+        print('%d\t%s' % (a, lignes[a - 1].rstrip('\r')))
+        haut = max(a + 1, min(cible - maxi // 2, b - maxi + 1))
+        print('... lignes %d-%d non affichees' % (a + 1, haut - 1))
     fin = min(b, haut + maxi - 1)
     for i in range(haut, fin + 1):
         print('%d\t%s' % (i, lignes[i - 1].rstrip('\r')))
@@ -248,7 +253,7 @@ def main():
         autour = [f for f in fonctions(texte, ext) if f[1] <= ligne <= f[2]]
         if not autour:
             sys.exit('Aucune fonction autour de la ligne %d.' % ligne)
-        afficher(chemin, texte.split('\n'), min(autour, key=lambda f: f[2] - f[1]), maxi)
+        afficher(chemin, texte.split('\n'), min(autour, key=lambda f: f[2] - f[1]), maxi, ligne)
         return
 
     if len(args) < 2:
